@@ -1,16 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import { useEffect, useState } from "react";
+import NextLink from "next/link";
+import type { ComponentProps, FormEvent } from "react";
 import { api } from "./api";
 
 export function Head({ title }: { title?: string }) {
-  if (typeof document !== "undefined" && title) document.title = title;
+  useEffect(() => {
+    if (title) document.title = title;
+  }, [title]);
   return null;
 }
 
-export function Link({ href, children, ...props }: { href: string; children: ReactNode; className?: string; title?: string }) {
-  return <a href={href} {...props}>{children}</a>;
+export function Link(props: ComponentProps<typeof NextLink>) {
+  return <NextLink {...props} />;
+}
+
+function navigate(href: string) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("app:navigate", { detail: { href } }));
 }
 
 type FormValues = Record<string, unknown>;
@@ -45,13 +53,13 @@ export function useForm<T extends FormValues>(initial: T) {
     try {
       await api(endpoint(url), { method, body: JSON.stringify(data) });
       options?.onSuccess?.();
-      if (url === "/login") window.location.assign("/users");
+      if (url === "/login") navigate("/users");
       else if (url.startsWith("/profile/")) window.location.reload();
       else if (url === "/page-permissions") {
         window.sessionStorage.setItem("page-permissions-status", "Permissions saved.");
         window.location.reload();
       }
-      else window.location.assign(url.startsWith("/users") ? "/users" : url.startsWith("/roles") ? "/roles" : "/pages");
+      else navigate(url.startsWith("/users") ? "/users" : url.startsWith("/roles") ? "/roles" : "/pages");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Could not save.";
       setErrors({ form: message });
@@ -77,11 +85,12 @@ export const router = {
     if (!window.confirm("Delete this record? This cannot be undone.")) return;
     try {
       await api(endpoint(url), { method: "DELETE" });
-      window.location.assign(url.includes("/conversations/") ? "/messages" : window.location.href);
+      if (url.includes("/conversations/")) navigate("/messages");
+      else window.location.reload();
     }
     catch (reason) { window.alert(reason instanceof Error ? reason.message : "Could not delete."); }
   },
-  visit: (url: string) => window.location.assign(url),
+  visit: navigate,
   post: (url: string) => {
     void api(endpoint(url), { method: "POST" })
       .then(() => window.location.assign("/login"))

@@ -103,13 +103,13 @@ export function Nav() {
                                     <ul className="max-h-80 divide-y divide-gray-100 overflow-y-auto">
                                         {messages.map((message) => (
                                             <li key={message.messageId}>
-                                                <a href={`/messages/${message.senderId}?message=${message.messageId}`} onClick={() => setShowUnreadMessages(false)} className="block px-4 py-3 hover:bg-gray-50">
+                                                <Link href={`/messages/${message.senderId}?message=${message.messageId}`} onClick={() => setShowUnreadMessages(false)} className="block px-4 py-3 hover:bg-gray-50">
                                                     <span className="flex items-center justify-between gap-3">
                                                         <span className="truncate text-sm font-medium text-gray-900">{message.senderName}</span>
                                                         <time dateTime={message.createdAt} className="shrink-0 text-xs text-gray-400">{new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>
                                                     </span>
                                                     <span className="mt-1 block truncate text-sm text-gray-600">{message.preview}</span>
-                                                </a>
+                                                </Link>
                                             </li>
                                         ))}
                                     </ul>
@@ -119,9 +119,9 @@ export function Nav() {
                                 {unreadCount > messages.length && messages.length > 0 && (
                                     <p className="border-t border-gray-100 px-4 py-2 text-xs text-gray-500">Showing the latest {messages.length} of {unreadCount} unread messages.</p>
                                 )}
-                                <a href="/messages" onClick={() => setShowUnreadMessages(false)} className="block border-t border-gray-100 px-4 py-3 text-sm font-medium text-red-600 hover:bg-gray-50">
+                                <Link href="/messages" onClick={() => setShowUnreadMessages(false)} className="block border-t border-gray-100 px-4 py-3 text-sm font-medium text-red-600 hover:bg-gray-50">
                                     Open inbox
-                                </a>
+                                </Link>
                             </div>
                         )}
                     </div>
