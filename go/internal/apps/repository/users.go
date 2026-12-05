@@ -11,6 +11,12 @@ func (repository *Repository) User(context context.Context, id int64) (User, err
 	return user, err
 }
 
+func (repository *Repository) UserWithUnreadCount(context context.Context, id int64) (User, error) {
+	var user User
+	err := repository.db.GetContext(context, &user, `SELECT u.id,u.name,u.email,u.password,u.created_at,u.updated_at,COALESCE(MIN(ro.name),'') AS role,COUNT(DISTINCT m.id) AS unread_count FROM users u LEFT JOIN role_user ru ON ru.user_id=u.id LEFT JOIN roles ro ON ro.id=ru.role_id LEFT JOIN messages m ON m.receiver_id=u.id AND m.is_read=0 WHERE u.id=? GROUP BY u.id`, id)
+	return user, err
+}
+
 func (repository *Repository) UserByEmail(context context.Context, email string) (User, error) {
 	var user User
 	err := repository.db.GetContext(context, &user, `SELECT u.id,u.name,u.email,u.password,u.created_at,u.updated_at,COALESCE(MIN(ro.name),'') AS role FROM users u LEFT JOIN role_user ru ON ru.user_id=u.id LEFT JOIN roles ro ON ro.id=ru.role_id WHERE u.email=? GROUP BY u.id`, email)

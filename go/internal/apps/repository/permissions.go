@@ -6,7 +6,7 @@ import (
 
 func (repository *Repository) HasPageAccess(context context.Context, userID int64, routePath, action string) (bool, error) {
 	var allowed bool
-	err := repository.db.GetContext(context, &allowed, `SELECT EXISTS(SELECT 1 FROM role_user ru JOIN page_permissions p ON p.role_id=ru.role_id JOIN pages g ON g.id=p.page_id WHERE ru.user_id=? AND g.route_path=? AND CASE ? WHEN 'read' THEN p.can_read WHEN 'add' THEN p.can_add WHEN 'update' THEN p.can_update WHEN 'remove' THEN p.can_remove END=1)`, userID, routePath, action)
+	err := repository.db.GetContext(context, &allowed, `SELECT EXISTS(SELECT 1 FROM users u JOIN role_user ru ON ru.user_id=u.id JOIN page_permissions p ON p.role_id=ru.role_id JOIN pages g ON g.id=p.page_id WHERE u.id=? AND g.route_path=? AND CASE ? WHEN 'read' THEN p.can_read WHEN 'add' THEN p.can_add WHEN 'update' THEN p.can_update WHEN 'remove' THEN p.can_remove END=1)`, userID, routePath, action)
 	return allowed, err
 }
 

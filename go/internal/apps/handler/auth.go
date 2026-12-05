@@ -43,13 +43,12 @@ func (handler *Handler) Logout(requestContext *gin.Context) {
 }
 
 func (handler *Handler) Me(requestContext *gin.Context) {
-	user, err := handler.service.User(requestContext, userID(requestContext))
+	user, err := handler.service.UserWithUnreadCount(requestContext, userID(requestContext))
 	if err != nil {
 		respondError(requestContext, 401, "Sign in again")
 		return
 	}
-	unread, _ := handler.service.UnreadCount(requestContext, user.ID)
-	requestContext.JSON(200, gin.H{"user": safeUser(user), "role": user.Role, "unread_count": unread})
+	requestContext.JSON(200, gin.H{"user": safeUser(user), "role": user.Role, "unread_count": user.UnreadCount})
 }
 
 func (handler *Handler) Auth() gin.HandlerFunc {
@@ -66,12 +65,18 @@ func (handler *Handler) Auth() gin.HandlerFunc {
 			requestContext.Abort()
 			return
 		}
-		if _, err := handler.service.User(requestContext, id); err != nil {
+		requestContext.Set("user_id", id)
+		requestContext.Next()
+	}
+}
+
+func (handler *Handler) RequireUser() gin.HandlerFunc {
+	return func(requestContext *gin.Context) {
+		if _, err := handler.service.User(requestContext, userID(requestContext)); err != nil {
 			respondError(requestContext, 401, "Sign in to continue")
 			requestContext.Abort()
 			return
 		}
-		requestContext.Set("user_id", id)
 		requestContext.Next()
 	}
 }
