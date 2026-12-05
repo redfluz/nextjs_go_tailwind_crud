@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Show from "../../pages/Messages/Show";
 import { api } from "../../lib/api";
+import { LoadingState } from "../../lib/loading";
 
 type User = { id: number; name: string; email: string };
 type Message = { id: number; sender_id: number; receiver_id: number; parent_id: number | null; message: string | null; attachment: string | null; attachment_type: "image" | "document" | null; original_name: string | null; is_read: boolean; created_at: string; sender: User | null; parent: null };
@@ -21,6 +22,6 @@ export default function ConversationRoute({ id }: { id: string }) {
       all_users: lists.all_users,
     })).catch(() => window.location.assign("/login"));
   }, [id]);
-  if (!value) return <div className="min-h-screen flex items-center justify-center text-sm text-gray-500">Loading conversation…</div>;
+  if (!value) return <LoadingState message="Loading conversation…" />;
   return <Show {...value}/>;
 }

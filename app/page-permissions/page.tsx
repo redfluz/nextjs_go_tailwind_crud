@@ -2,6 +2,7 @@
 import { Head, useForm } from '../lib/inertia-compat';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { LoadingState } from '../lib/loading';
 import { Save } from 'lucide-react';
 
 import { Flash } from '../components/flash';
@@ -92,7 +93,7 @@ export default function PagePermissionsPage() {
     const currentRole = grid.find((r) => r.role_id === data.role_id);
 
     if (loading) {
-        return <div className="min-h-screen bg-gray-50 flex items-center justify-center text-sm text-gray-500">Loading page permissions…</div>;
+        return <LoadingState message="Loading page permissions…" className="bg-gray-50" />;
     }
 
     return (

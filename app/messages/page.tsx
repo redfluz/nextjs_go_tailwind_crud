@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Index from "../pages/Messages/Index";
 import { api } from "../lib/api";
+import { LoadingState } from "../lib/loading";
 
 type User = { id: number; name: string; email: string };
 type RecentUser = { user: User; unread_count: number; last_message: { message: string | null; attachment_type: string | null; created_at: string } | null };
@@ -17,6 +18,6 @@ export default function MessagesRoute() {
       setAllUsers(result.all_users);
     }).catch(() => window.location.assign("/login")).finally(() => setLoading(false));
   }, []);
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-sm text-gray-500">Loading messages…</div>;
+  if (loading) return <LoadingState message="Loading messages…" />;
   return <Index recent_users={recentUsers} all_users={allUsers} status={null} error={null}/>;
 }

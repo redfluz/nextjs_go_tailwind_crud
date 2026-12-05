@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Index from "../pages/Activity/Index";
 import { api } from "../lib/api";
+import { LoadingState } from "../lib/loading";
 
 type ActivityItem = { id: number; log_name: string | null; description: string; subject_type: string | null; subject_id: string | null; causer_type: string | null; causer_id: string | null; event: string | null; attribute_changes: Record<string, { old: unknown; new: unknown }> | null; properties: Record<string, unknown> | null; created_at: string };
 
@@ -18,6 +19,6 @@ export default function ActivityRoute() {
     causer_id: item.actor ?? null,
     properties: null,
   })))).catch(() => window.location.assign("/login")).finally(() => setLoading(false)); }, []);
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-sm text-gray-500">Loading activity…</div>;
+  if (loading) return <LoadingState message="Loading activity…" />;
   return <Index activities={activities} causers={{}}/>;
 }
