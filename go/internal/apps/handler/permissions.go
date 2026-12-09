@@ -4,7 +4,31 @@ import (
 	"github.com/gin-gonic/gin"
 	"nextjs-admin-go-tailwinds/go/internal/models"
 	"strconv"
+	"strings"
 )
+
+func (handler *Handler) PageAccessInfo(requestContext *gin.Context) {
+	routePath := strings.TrimSpace(requestContext.Query("route"))
+	if routePath == "" {
+		respondError(requestContext, 400, "Provide a route")
+		return
+	}
+	actor, err := handler.service.User(requestContext, userID(requestContext))
+	if err != nil {
+		respondError(requestContext, 401, "Sign in to continue")
+		return
+	}
+	if actor.IsAdmin {
+		requestContext.JSON(200, gin.H{"route_path": routePath, "can_read": true, "can_add": true, "can_update": true, "can_remove": true})
+		return
+	}
+	access, err := handler.service.PageAccess(requestContext, actor.ID, routePath)
+	if err != nil || !access.CanRead {
+		respondError(requestContext, 403, "Your role cannot read this page")
+		return
+	}
+	requestContext.JSON(200, access)
+}
 
 func (handler *Handler) Permissions(requestContext *gin.Context) {
 	rows, err := handler.service.Permissions(requestContext)
@@ -60,6 +84,71 @@ func (handler *Handler) SavePermissions(requestContext *gin.Context) {
 			return
 		}
 		rows[id] = value
+	}
+
+	actor, err := handler.service.User(requestContext, userID(requestContext))
+	if err != nil {
+		respondError(requestContext, 401, "Sign in to continue")
+		return
+	}
+	targetRole, err := handler.service.Role(requestContext, input.RoleID)
+	if err != nil {
+		respondError(requestContext, 404, "Role not found")
+		return
+	}
+
+	if targetRole.IsAdmin && !actor.IsAdmin {
+		respondError(requestContext, 403, "Only administrators can change an administrator role")
+		return
+	}
+
+	if !actor.IsAdmin {
+		allPerms, err := handler.service.Permissions(requestContext)
+		if err != nil {
+			respondError(requestContext, 500, "Could not load permissions")
+			return
+		}
+
+		find := func(roleID, pageID int64) *models.Permission {
+			for i := range allPerms {
+				if allPerms[i].RoleID == roleID && allPerms[i].PageID == pageID {
+					return &allPerms[i]
+				}
+			}
+			return nil
+		}
+		value := func(perm *models.Permission, flag string) bool {
+			if perm == nil {
+				return false
+			}
+			switch flag {
+			case "can_read":
+				return perm.CanRead
+			case "can_add":
+				return perm.CanAdd
+			case "can_update":
+				return perm.CanUpdate
+			default:
+				return perm.CanRemove
+			}
+		}
+
+		for pageID, actions := range rows {
+			own := find(actor.RoleID, pageID)
+			existing := find(input.RoleID, pageID)
+			wanted := map[string]bool{
+				"can_read":   actions.CanRead,
+				"can_add":    actions.CanAdd,
+				"can_update": actions.CanUpdate,
+				"can_remove": actions.CanRemove,
+			}
+			for flag, want := range wanted {
+				if want && !value(existing, flag) && !value(own, flag) {
+					respondError(requestContext, 403, "You cannot grant permissions you do not have")
+					return
+				}
+			}
+		}
 	}
 	if err := handler.service.SavePermissions(requestContext, input.RoleID, rows); err != nil {
 		respondError(requestContext, 500, "Could not save permissions")

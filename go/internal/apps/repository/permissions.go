@@ -6,8 +6,20 @@ import (
 
 func (repository *Repository) HasPageAccess(context context.Context, userID int64, routePath, action string) (bool, error) {
 	var allowed bool
-	err := repository.db.GetContext(context, &allowed, `SELECT EXISTS(SELECT 1 FROM users u JOIN role_user ru ON ru.user_id=u.id JOIN page_permissions p ON p.role_id=ru.role_id JOIN pages g ON g.id=p.page_id WHERE u.id=? AND g.route_path=? AND CASE ? WHEN 'read' THEN p.can_read WHEN 'add' THEN p.can_add WHEN 'update' THEN p.can_update WHEN 'remove' THEN p.can_remove END=1)`, userID, routePath, action)
+	err := repository.db.GetContext(context, &allowed, `SELECT EXISTS(SELECT 1 FROM users u JOIN page_permissions p ON p.role_id=u.role_id JOIN pages g ON g.id=p.page_id WHERE u.id=? AND g.route_path=? AND CASE ? WHEN 'read' THEN p.can_read WHEN 'add' THEN p.can_add WHEN 'update' THEN p.can_update WHEN 'remove' THEN p.can_remove END=1)`, userID, routePath, action)
 	return allowed, err
+}
+
+func (repository *Repository) Nav(context context.Context, userID int64) ([]NavPage, error) {
+	items := make([]NavPage, 0)
+	err := repository.db.SelectContext(context, &items, `SELECT g.name,g.route_path,g.icon,p.can_read,p.can_add,p.can_update,p.can_remove FROM users u JOIN page_permissions p ON p.role_id=u.role_id JOIN pages g ON g.id=p.page_id WHERE u.id=? AND p.can_read=1 ORDER BY g.page_order`, userID)
+	return items, err
+}
+
+func (repository *Repository) PageAccess(context context.Context, userID int64, routePath string) (Permission, error) {
+	var item Permission
+	err := repository.db.GetContext(context, &item, `SELECT g.route_path,p.can_read,p.can_add,p.can_update,p.can_remove FROM users u JOIN page_permissions p ON p.role_id=u.role_id JOIN pages g ON g.id=p.page_id WHERE u.id=? AND g.route_path=?`, userID, routePath)
+	return item, err
 }
 
 func (repository *Repository) Permissions(context context.Context) ([]Permission, error) {

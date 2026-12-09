@@ -27,6 +27,39 @@ func (handler *Handler) SaveRole(requestContext *gin.Context) {
 		item.ID, _ = strconv.ParseInt(requestContext.Param("id"), 10, 64)
 	}
 	isNew := item.ID == 0
+
+	actor, err := handler.service.User(requestContext, userID(requestContext))
+	if err != nil {
+		respondError(requestContext, 401, "Sign in to continue")
+		return
+	}
+
+	var existing models.Role
+	if !isNew {
+		existing, err = handler.service.Role(requestContext, item.ID)
+		if err != nil {
+			respondError(requestContext, 404, "Role not found")
+			return
+		}
+	}
+
+	if !actor.IsAdmin && (item.IsAdmin || existing.IsAdmin) {
+		respondError(requestContext, 403, "Only administrators can manage administrator roles")
+		return
+	}
+
+	if existing.IsAdmin && !item.IsAdmin {
+		hasAnother, err := handler.service.HasAnotherAdminRole(requestContext, item.ID)
+		if err != nil {
+			respondError(requestContext, 500, "Could not check administrator roles")
+			return
+		}
+		if !hasAnother {
+			respondError(requestContext, 400, "You cannot remove the last administrator role")
+			return
+		}
+	}
+
 	if err := handler.service.SaveRole(requestContext, &item); err != nil {
 		respondError(requestContext, 400, "Could not save role; names must be unique")
 		return
@@ -45,6 +78,26 @@ func (handler *Handler) DeleteRole(requestContext *gin.Context) {
 		respondError(requestContext, 400, "Invalid role id")
 		return
 	}
+
+	role, err := handler.service.Role(requestContext, id)
+	if err != nil {
+		respondError(requestContext, 404, "Role not found")
+		return
+	}
+	if role.IsAdmin {
+		respondError(requestContext, 400, "You cannot delete an administrator role")
+		return
+	}
+	assigned, err := handler.service.RoleHasUsers(requestContext, id)
+	if err != nil {
+		respondError(requestContext, 500, "Could not check role assignments")
+		return
+	}
+	if assigned {
+		respondError(requestContext, 400, "You cannot delete a role that is assigned to users")
+		return
+	}
+
 	if err := handler.service.DeleteRole(requestContext, id); err != nil {
 		respondError(requestContext, 500, "Could not delete role")
 		return

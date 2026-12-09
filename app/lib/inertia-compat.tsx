@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import NextLink from "next/link";
-import type { ComponentProps, FormEvent } from "react";
+import type { ComponentProps, SubmitEvent } from "react";
 import { api } from "./api";
 
 export function Head({ title }: { title?: string }) {
@@ -53,7 +53,7 @@ export function useForm<T extends FormValues>(initial: T) {
     try {
       await api(endpoint(url), { method, body: JSON.stringify(data) });
       options?.onSuccess?.();
-      if (url === "/login") navigate("/users");
+      if (url === "/login") navigate("/dashboard");
       else if (url.startsWith("/profile/")) window.location.reload();
       else if (url === "/page-permissions") {
         window.sessionStorage.setItem("page-permissions-status", "Permissions saved.");
@@ -102,4 +102,4 @@ export function usePage() {
   return { props: { status: null, error: null } };
 }
 
-export function preventDefault(event: FormEvent) { event.preventDefault(); }
+export function preventDefault(event: SubmitEvent<HTMLFormElement>) { event.preventDefault(); }

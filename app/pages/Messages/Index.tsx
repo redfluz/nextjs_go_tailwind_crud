@@ -34,7 +34,7 @@ export default function Index({ recent_users, all_users, status, error }: Props)
     const [selectedUserId, setSelectedUserId] = useState('');
     const [deleteContactTarget, setDeleteContactTarget] = useState<User | null>(null);
 
-    const handleStartChat = (e: React.FormEvent) => {
+    const handleStartChat = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (selectedUserId) {
             router.visit(`/messages/${parseInt(selectedUserId)}`);
@@ -56,13 +56,13 @@ export default function Index({ recent_users, all_users, status, error }: Props)
             <Head title="Messages" />
             <Nav />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2 sm:py-10">
                 <Flash status={status} error={error} />
 
-                <div className="bg-white shadow overflow-hidden sm:rounded-lg" style={{ height: '70vh' }}>
-                    <div className="flex h-full">
+                <div className="h-[calc(100dvh-8rem)] min-h-[24rem] bg-white shadow overflow-hidden sm:h-[70vh] sm:rounded-lg">
+                    <div className="flex h-full min-h-0">
                         
-                        <div className="w-80 border-r border-gray-200 flex flex-col">
+                        <div className="w-full border-r border-gray-200 flex flex-col md:w-80">
                             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
                                 <span className="font-semibold text-gray-900">Conversations</span>
                                 <button
@@ -117,7 +117,7 @@ export default function Index({ recent_users, all_users, status, error }: Props)
                                             
                                             <button
                                                 onClick={() => setDeleteContactTarget(user)}
-                                                className="opacity-0 group-hover/contact:opacity-100 transition p-1 rounded hover:bg-red-50 text-gray-300 hover:text-red-500 shrink-0"
+                                                className="shrink-0 rounded p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-500 md:p-1 md:opacity-0 md:group-hover/contact:opacity-100"
                                                 title="Delete conversation"
                                             >
                                                 <Trash2 size={14} />
@@ -129,7 +129,7 @@ export default function Index({ recent_users, all_users, status, error }: Props)
                         </div>
 
                         
-                        <div className="flex-1 flex flex-col items-center justify-center text-gray-400">
+                        <div className="hidden flex-1 flex-col items-center justify-center text-gray-400 md:flex">
                             <MessageCircle size={48} className="mb-3 opacity-30" />
                             <h2 className="text-lg font-medium text-gray-500">Your messages</h2>
                             <p className="text-sm mt-1">Select a conversation or start a new one.</p>

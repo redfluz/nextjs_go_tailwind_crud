@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"os"
 	"strings"
 	"time"
 
@@ -9,6 +8,14 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"nextjs-admin-go-tailwinds/go/internal/apps/session"
 )
+
+// setSessionCookie marks the session cookie Secure only when the request was
+// served over HTTPS. Browsers such as Safari drop Secure cookies on plain
+// HTTP, which silently breaks sign-in on local development.
+func setSessionCookie(requestContext *gin.Context, value string, ttl int) {
+	secure := requestContext.Request.TLS != nil || strings.EqualFold(requestContext.GetHeader("X-Forwarded-Proto"), "https")
+	requestContext.SetCookie("admin_session", value, ttl, "/", "", secure, true)
+}
 
 func (handler *Handler) Login(requestContext *gin.Context) {
 	var input struct {
@@ -31,14 +38,14 @@ func (handler *Handler) Login(requestContext *gin.Context) {
 		ttl = 30 * 86400
 	}
 	value := session.Sign(user.ID, time.Now().Add(time.Duration(ttl)*time.Second).Unix())
-	requestContext.SetCookie("admin_session", value, int(ttl), "/", "", os.Getenv("NODE_ENV") == "production", true)
-	_ = handler.service.Audit(requestContext, user.Name, "signed in", "login", "", nil)
+	setSessionCookie(requestContext, value, int(ttl))
+	_ = handler.service.Audit(requestContext, user.ID, user.Name, "signed in", "login", "", nil)
 	requestContext.JSON(200, gin.H{"user": safeUser(user)})
 }
 
 func (handler *Handler) Logout(requestContext *gin.Context) {
 	handler.audit(requestContext, "logout", "signed out", "")
-	requestContext.SetCookie("admin_session", "", -1, "/", "", os.Getenv("NODE_ENV") == "production", true)
+	setSessionCookie(requestContext, "", -1)
 	requestContext.Status(204)
 }
 
@@ -48,7 +55,11 @@ func (handler *Handler) Me(requestContext *gin.Context) {
 		respondError(requestContext, 401, "Sign in again")
 		return
 	}
-	requestContext.JSON(200, gin.H{"user": safeUser(user), "role": user.Role, "unread_count": user.UnreadCount})
+	nav, err := handler.service.Nav(requestContext, user.ID)
+	if err != nil {
+		nav = nil
+	}
+	requestContext.JSON(200, gin.H{"user": safeUser(user), "role": user.Role, "is_admin": user.IsAdmin, "nav": nav, "unread_count": user.UnreadCount})
 }
 
 func (handler *Handler) Auth() gin.HandlerFunc {

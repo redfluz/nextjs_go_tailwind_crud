@@ -76,7 +76,7 @@ func (handler *Handler) SaveUser(requestContext *gin.Context) {
 	if input.ID > 0 {
 		event = "updated"
 	}
-	_ = handler.service.Audit(requestContext, actor.Name, event+" user "+item.Name, event, "User #"+strconv.FormatInt(item.ID, 10), nil)
+	_ = handler.service.Audit(requestContext, actor.ID, actor.Name, event+" user "+item.Name, event, "User #"+strconv.FormatInt(item.ID, 10), nil)
 	saved, err := handler.service.User(requestContext, item.ID)
 	if err != nil {
 		respondError(requestContext, 500, "User saved but could not be reloaded")
@@ -105,6 +105,6 @@ func (handler *Handler) DeleteUser(requestContext *gin.Context) {
 		return
 	}
 	actor, _ := handler.service.User(requestContext, userID(requestContext))
-	_ = handler.service.Audit(requestContext, actor.Name, "deleted user "+item.Name, "deleted", "User #"+strconv.FormatInt(id, 10), nil)
+	_ = handler.service.Audit(requestContext, actor.ID, actor.Name, "deleted user "+item.Name, "deleted", "User #"+strconv.FormatInt(id, 10), nil)
 	requestContext.Status(204)
 }

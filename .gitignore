@@ -38,6 +38,13 @@
 /.cache/
 *.log
 
+# Generated exports
+*.pdf
+
+# Go workspace files
+go.work
+go.work.sum
+
 # Environment and local secrets
 .env*
 !.env.example

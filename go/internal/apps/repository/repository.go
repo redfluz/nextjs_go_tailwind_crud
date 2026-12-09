@@ -18,6 +18,7 @@ type (
 	Role       = models.Role
 	Page       = models.Page
 	Permission = models.Permission
+	NavPage    = models.NavPage
 	Activity   = models.Activity
 	Message    = models.Message
 )

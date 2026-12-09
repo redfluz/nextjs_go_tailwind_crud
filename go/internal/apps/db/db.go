@@ -29,15 +29,15 @@ func Seed(database *sqlx.DB) error {
 			return err
 		}
 	}
+	if _, err := database.Exec(`UPDATE roles SET is_admin=1 WHERE name='admin'`); err != nil {
+		return err
+	}
 	password, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
 	if err != nil {
 		return err
 	}
 	for _, account := range []struct{ name, email, role string }{{"Site Administrator", "admin@example.com", "admin"}, {"Content Manager", "manager@example.com", "manager"}, {"Read Only", "viewer@example.com", "viewer"}} {
-		if _, err := database.Exec(`INSERT IGNORE INTO users(name,email,password) VALUES(?,?,?)`, account.name, account.email, string(password)); err != nil {
-			return err
-		}
-		if _, err := database.Exec(`INSERT IGNORE INTO role_user(user_id,role_id) SELECT u.id,r.id FROM users u JOIN roles r ON r.name=? WHERE u.email=?`, account.role, account.email); err != nil {
+		if _, err := database.Exec(`INSERT IGNORE INTO users(name,email,password,role_id) SELECT ?,?,?,id FROM roles WHERE name=?`, account.name, account.email, string(password), account.role); err != nil {
 			return err
 		}
 	}
@@ -79,9 +79,6 @@ func Seed(database *sqlx.DB) error {
 				return err
 			}
 		}
-	}
-	if _, err := database.Exec(`INSERT IGNORE INTO role_user(user_id,role_id) SELECT users.id,roles.id FROM users CROSS JOIN roles LEFT JOIN role_user ON role_user.user_id=users.id WHERE roles.name='viewer' AND role_user.user_id IS NULL`); err != nil {
-		return err
 	}
 	return nil
 }

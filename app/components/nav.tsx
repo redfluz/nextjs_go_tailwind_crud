@@ -1,11 +1,12 @@
 "use client";
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, router } from '../lib/inertia-compat';
 import {
     Activity,
     BookOpen,
     KeyRound,
     LayoutList,
+    LayoutDashboard,
     Link2,
     LogOut,
     LucideIcon,
@@ -20,6 +21,7 @@ import { useAuthUser, useMessageNotifications, useNav, useRoles } from './auth';
 
 
 const ICON_MAP: Record<string, LucideIcon> = {
+    'layout-dashboard': LayoutDashboard,
     'layout-list': LayoutList,
     'shield-check': ShieldCheck,
     'key-round': KeyRound,
@@ -40,16 +42,51 @@ export function Nav() {
     const nav = useNav();
     const { unreadCount, messages } = useMessageNotifications();
     const [showUnreadMessages, setShowUnreadMessages] = useState(false);
+    const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null);
+    const messagesButtonRef = useRef<HTMLButtonElement>(null);
     const url = typeof window === 'undefined' ? '/' : window.location.pathname;
+
+    useEffect(() => {
+        if (!showUnreadMessages) return;
+        const updatePosition = () => {
+            const rect = messagesButtonRef.current?.getBoundingClientRect();
+            if (!rect) return;
+            const width = Math.min(416, window.innerWidth - 16);
+            const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - width - 8));
+            setDropdownPos({ top: rect.bottom + 8, left, width });
+        };
+        updatePosition();
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+        return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+        };
+    }, [showUnreadMessages]);
+
+    useEffect(() => {
+        if (unreadCount === 0) setShowUnreadMessages(false);
+    }, [unreadCount]);
 
 
     return (
         <>
         <header className="bg-white border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-                <nav className="flex items-center gap-1" aria-label="Main">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+                <nav className="flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap" aria-label="Main">
+                    <Link
+                        href="/dashboard"
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
+                            url === '/dashboard' || url.startsWith('/dashboard/')
+                                ? 'bg-gray-100 text-gray-900'
+                                : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
+                        }`}
+                    >
+                        <LayoutDashboard size={16} aria-hidden="true" />
+                        Dashboard
+                    </Link>
                     {nav
-                        .filter((page) => page.route_path !== '/messages')
+                        .filter((page) => page.route_path !== '/messages' && page.route_path !== '/dashboard')
                         .map((page) => {
                             const active = url === page.route_path || url.startsWith(page.route_path + '/');
                             return (
@@ -69,12 +106,13 @@ export function Nav() {
                         })}
                     <div className="relative">
                         <button
+                            ref={messagesButtonRef}
                             type="button"
                             onClick={() => unreadCount > 0 ? setShowUnreadMessages((open) => !open) : router.visit('/messages')}
                             aria-expanded={showUnreadMessages}
                             aria-controls="unread-message-list"
-                            title={unreadCount > 0 ? `${unreadCount} unread message${unreadCount === 1 ? '' : 's'}; open the unread message list` : 'Messages'}
-                            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
+                            title={unreadCount > 0 ? `${unreadCount} unread message${unreadCount === 1 ? '' : 's'}; open unread message list` : 'Messages'}
+                            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
                                 url.startsWith('/messages') || showUnreadMessages
                                     ? 'bg-gray-100 text-gray-900'
                                     : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
@@ -83,13 +121,13 @@ export function Nav() {
                             <MessageCircle size={16} aria-hidden="true" />
                             Messages
                             {unreadCount > 0 && (
-                                <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none">
+                                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none">
                                     {unreadCount > 99 ? '99+' : unreadCount}
                                 </span>
                             )}
                         </button>
-                        {showUnreadMessages && unreadCount > 0 && (
-                            <div id="unread-message-list" className="absolute left-0 top-full z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xl">
+                        {showUnreadMessages && unreadCount > 0 && dropdownPos && (
+                            <div id="unread-message-list" style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }} className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xl">
                                 <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                                     <div>
                                         <h2 className="text-sm font-semibold text-gray-900">Unread messages</h2>
@@ -127,9 +165,9 @@ export function Nav() {
                     </div>
                 </nav>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-end gap-2 sm:gap-3">
                     {roles.length > 0 && (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 text-red-700 text-xs font-medium uppercase tracking-wider">
+                        <span className="inline-flex items-center gap-1 px-1.5 sm:gap-1.5 sm:px-2 py-1 rounded-full bg-red-50 text-red-700 text-[10px] sm:text-xs font-medium uppercase tracking-wider">
                             <ShieldCheck size={13} aria-hidden="true" />
                             {roles.join(', ')}
                         </span>
@@ -138,7 +176,7 @@ export function Nav() {
                     <Link
                         href="/profile"
                         title="Edit profile"
-                        className={`text-sm truncate ${url.startsWith('/profile') ? 'text-gray-900 font-medium' : 'text-gray-600 hover:text-gray-900'}`}
+                        className={`max-w-24 sm:max-w-none text-sm truncate ${url.startsWith('/profile') ? 'text-gray-900 font-medium' : 'text-gray-600 hover:text-gray-900'}`}
                     >
                         {user?.name}
                     </Link>
@@ -146,7 +184,7 @@ export function Nav() {
                     <button
                         type="button"
                         onClick={() => router.post('/logout')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
+                        className="inline-flex shrink-0 items-center gap-1 px-2 sm:gap-1.5 sm:px-3 py-1.5 bg-white border border-gray-300 rounded-md font-semibold text-[10px] sm:text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
                     >
                         <LogOut size={14} aria-hidden="true" />
                         Sign out

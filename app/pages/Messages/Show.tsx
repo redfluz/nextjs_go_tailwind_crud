@@ -176,7 +176,7 @@ export default function Show({ contact, messages: initialMessages, recent_users,
         };
     }, [showEmojiPicker]);
 
-    const handleSend = async (e: React.FormEvent) => {
+    const handleSend = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         if ((!text.trim() && !attachment) || sending) {
             return;
@@ -236,7 +236,7 @@ export default function Show({ contact, messages: initialMessages, recent_users,
         setMessages((prev) => prev.filter((m) => m.id !== message.id));
     };
 
-    const handleStartChat = (e: React.FormEvent) => {
+    const handleStartChat = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (selectedUserId) {
             router.visit(`/messages/${parseInt(selectedUserId)}`);
@@ -266,11 +266,11 @@ export default function Show({ contact, messages: initialMessages, recent_users,
             <Head title={`Chat — ${contact.name}`} />
             <Nav />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-                <div className="bg-white shadow overflow-hidden sm:rounded-lg" style={{ height: '70vh' }}>
-                    <div className="flex h-full">
+            <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2 sm:py-10">
+                <div className="h-[calc(100dvh-8rem)] min-h-[24rem] bg-white shadow overflow-hidden sm:h-[70vh] sm:rounded-lg">
+                    <div className="flex h-full min-h-0">
                                        
-                        <div className="w-80 border-r border-gray-200 flex flex-col shrink-0">
+                        <div className="hidden w-80 border-r border-gray-200 flex-col shrink-0 lg:flex">
                             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
                                 <span className="font-semibold text-gray-900">Conversations</span>
                                 <button
@@ -341,10 +341,10 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                         </div>
 
                         
-                        <div className="flex-1 flex flex-col min-w-0">
+                        <div className="flex w-full flex-1 flex-col min-w-0 min-h-0">
                             
-                            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-white">
-                                <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-between gap-2 px-2 sm:px-4 py-2 sm:py-3 border-b border-gray-200 bg-white">
+                                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                                     <Link
                                         href={"/messages"}
                                         className="text-gray-400 hover:text-gray-600 transition"
@@ -357,10 +357,10 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                                             {contact.name.charAt(0).toUpperCase()}
                                         </span>
                                     </div>
-                                    <div>
-                                        <p className="text-sm font-semibold text-gray-900">{contact.name}</p>
-                                        <p className="text-xs text-gray-400" aria-live="polite">
-                                            {contact.email} · {socketConnected ? 'Live' : 'Reconnecting…'}
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-gray-900 truncate">{contact.name}</p>
+                                        <p className="text-xs text-gray-400 truncate" aria-live="polite">
+                                            <span className="hidden sm:inline">{contact.email} · </span>{socketConnected ? 'Live' : 'Reconnecting…'}
                                         </p>
                                     </div>
                                 </div>
@@ -371,15 +371,17 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                                             router.delete(`/api/message-conversations/${contact.id}`);
                                         }
                                     }}
-                                    className="text-xs text-gray-400 hover:text-red-600 flex items-center gap-1 transition"
+                                    aria-label="Delete conversation"
+                                    title="Delete conversation"
+                                    className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-md text-xs text-gray-500 hover:bg-red-50 hover:text-red-600 transition sm:px-2"
                                 >
                                     <Trash2 size={14} />
-                                    Delete conversation
+                                    <span className="hidden sm:inline">Delete conversation</span>
                                 </button>
                             </div>
 
                             
-                            <div className="flex-1 overflow-y-auto px-4 py-4">
+                            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 sm:px-4 py-3 sm:py-4">
                                 {groupedMessages.length === 0 && (
                                     <div className="flex items-center justify-center h-full text-gray-400 text-sm">
                                         No messages yet. Say hello!
@@ -413,7 +415,7 @@ export default function Show({ contact, messages: initialMessages, recent_users,
 
                                                     
                                                     <div
-                                                        className={`max-w-xs lg:max-w-md flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
+                                                        className={`min-w-0 max-w-[calc(100%_-_2.25rem)] sm:max-w-xs lg:max-w-md flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
                                                     >
                                                         {msg.parent && (
                                                             <div
@@ -487,18 +489,18 @@ export default function Show({ contact, messages: initialMessages, recent_users,
 
                                                     
                                                     <div
-                                                        className={`flex gap-1 opacity-0 group-hover:opacity-100 transition self-center ${isOwn ? 'flex-row-reverse' : ''}`}
+                                                        className={`flex gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition self-center ${isOwn ? 'flex-row-reverse' : ''}`}
                                                     >
                                                         <button
                                                             onClick={() => setReplyTo(msg)}
-                                                            className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600"
+                                                            className="min-h-9 min-w-9 p-2 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600"
                                                             title="Reply"
                                                         >
                                                             <Reply size={14} />
                                                         </button>
                                                         <button
                                                             onClick={() => setDeleteTarget(msg)}
-                                                            className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-red-600"
+                                                            className="min-h-9 min-w-9 p-2 rounded hover:bg-gray-100 text-gray-400 hover:text-red-600"
                                                             title="Delete"
                                                         >
                                                             <Trash2 size={14} />
@@ -555,7 +557,7 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                             
                             <form
                                 onSubmit={handleSend}
-                                className="relative flex items-center gap-2 px-4 py-3 border-t border-gray-200 bg-white"
+                                className="relative flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-3 border-t border-gray-200 bg-white"
                             >
                                 
                                 {showEmojiPicker && (
@@ -571,14 +573,14 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                                 <button
                                     type="button"
                                     onClick={() => setShowEmojiPicker((v) => !v)}
-                                    className={`text-gray-400 hover:text-yellow-500 transition ${showEmojiPicker ? 'text-yellow-500' : ''}`}
+                                    className={`flex min-h-10 min-w-9 items-center justify-center rounded text-gray-400 hover:text-yellow-500 transition ${showEmojiPicker ? 'text-yellow-500' : ''}`}
                                     title="Emoji"
                                 >
                                     <Smile size={18} />
                                 </button>
 
                                 <label
-                                    className="cursor-pointer text-gray-400 hover:text-gray-600 transition"
+                                    className="flex min-h-10 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded text-gray-400 hover:text-gray-600 transition"
                                     title="Attach file"
                                 >
                                     <Paperclip size={18} />
@@ -597,11 +599,11 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                                     value={text}
                                     onChange={(e) => setText(e.target.value)}
                                     placeholder={`Message ${contact.name}…`}
-                                    className="flex-1 rounded-full border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                                    className="min-w-0 flex-1 rounded-full border border-gray-300 px-3 sm:px-4 py-2 text-base focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' && !e.shiftKey) {
                                             e.preventDefault();
-                                            void handleSend(e as unknown as React.FormEvent);
+                                            void handleSend(e as unknown as React.SubmitEvent<HTMLFormElement>);
                                         }
                                     }}
                                 />
@@ -609,7 +611,7 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                                 <button
                                     type="submit"
                                     disabled={sending || (!text.trim() && !attachment)}
-                                    className="p-2 bg-red-600 text-white rounded-full hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                                    className="flex min-h-10 min-w-10 shrink-0 items-center justify-center p-2 bg-red-600 text-white rounded-full hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
                                     title="Send"
                                 >
                                     <Send size={16} />

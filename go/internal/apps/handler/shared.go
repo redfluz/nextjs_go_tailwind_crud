@@ -28,7 +28,7 @@ func safeUser(user models.User) models.User { user.Password = ""; return user }
 func (handler *Handler) audit(requestContext *gin.Context, event, description, subject string) {
 	actor, err := handler.service.User(requestContext, userID(requestContext))
 	if err == nil {
-		_ = handler.service.Audit(requestContext, actor.Name, description, event, subject, nil)
+		_ = handler.service.Audit(requestContext, actor.ID, actor.Name, description, event, subject, nil)
 	}
 }
 
@@ -37,6 +37,10 @@ func (handler *Handler) PageAccess(path, action string) gin.HandlerFunc {
 		if userID(requestContext) == 0 {
 			respondError(requestContext, 401, "Sign in to continue")
 			requestContext.Abort()
+			return
+		}
+		if actor, err := handler.service.User(requestContext, userID(requestContext)); err == nil && actor.IsAdmin {
+			requestContext.Next()
 			return
 		}
 		allowed, err := handler.service.HasPageAccess(requestContext, userID(requestContext), path, action)

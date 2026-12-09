@@ -16,3 +16,11 @@ func (service *Service) SavePermissions(ctx context.Context, id int64, p map[int
 func (service *Service) HasPageAccess(context context.Context, userID int64, routePath, action string) (bool, error) {
 	return service.repository.HasPageAccess(context, userID, routePath, action)
 }
+
+func (service *Service) Nav(context context.Context, userID int64) ([]models.NavPage, error) {
+	return service.repository.Nav(context, userID)
+}
+
+func (service *Service) PageAccess(context context.Context, userID int64, routePath string) (models.Permission, error) {
+	return service.repository.PageAccess(context, userID, routePath)
+}

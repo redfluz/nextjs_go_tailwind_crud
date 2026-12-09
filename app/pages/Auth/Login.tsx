@@ -1,7 +1,8 @@
 "use client";
 import { Head, useForm } from '../../lib/inertia-compat';
+import { api } from '../../lib/api';
 import { Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function Login() {
     const { data, setData, post, processing, errors } = useForm<{ email: string; password: string; remember: boolean }>({
@@ -11,7 +12,13 @@ export default function Login() {
     });
     const [showPassword, setShowPassword] = useState(false);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    useEffect(() => {
+        api<{ user: unknown }>('/api/auth/me')
+            .then(() => window.location.replace('/dashboard'))
+            .catch(() => undefined);
+    }, []);
+
+    const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         post('/login');
     };
